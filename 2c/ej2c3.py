@@ -64,7 +64,31 @@ def create_app():
         # 1. Obtén los parámetros de consulta usando request.args
         # 2. Filtra la lista de productos según los parámetros proporcionados
         # 3. Devuelve la lista filtrada en formato JSON con código 200
-        pass
+        # 1. Llegim els paràmetres (None si no hi són)
+        categoria = request.args.get("category")
+        precio_min = request.args.get("min_price", type=float)
+        precio_max = request.args.get("max_price", type=float)
+        nombre = request.args.get("name")
+
+        # 2. Comencem amb tots els productes
+        resultado = products
+
+        # 3. Apliquem cada filtre, un darrere l'altre, només si s'ha indicat
+        if categoria:
+            resultado = [p for p in resultado if p["category"] == categoria]
+
+        if precio_min is not None:
+            resultado = [p for p in resultado if p["price"] >= precio_min]
+
+        if precio_max is not None:
+            resultado = [p for p in resultado if p["price"] <= precio_max]
+
+        if nombre:
+            # Comparem en minúscules perquè "pro" trobi "Laptop Pro"
+            resultado = [p for p in resultado if nombre.lower() in p["name"].lower()]
+
+        # 4. Retornem el resultat (pot ser una llista buida) amb un 200
+        return jsonify(resultado), 200
 
     return app
 
