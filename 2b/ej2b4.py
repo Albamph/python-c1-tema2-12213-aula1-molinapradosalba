@@ -16,7 +16,14 @@ from flask import Flask, render_template_string
 # Implementa la plantilla HTML aquí
 TEMPLATE = """
 <!doctype html>
-...
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Saludo</title>
+</head>
+<body>
+    <h1>¡Hola, {{ nombre }}!</h1>
+</body>
 </html>
 """
 
@@ -33,7 +40,8 @@ def create_app():
         """
         # Utiliza render_template_string para renderizar la plantilla con el nombre proporcionado:
 
-        pass
+        # Omplim el forat {{ nombre }} de la plantilla amb el nom de l'adreça
+        return render_template_string(TEMPLATE, nombre=nombre)
 
     return app
 
