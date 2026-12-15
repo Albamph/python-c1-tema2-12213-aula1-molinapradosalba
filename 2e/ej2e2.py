@@ -50,41 +50,45 @@ def create_app():
         """
         Devuelve un texto plano con el tipo MIME `text/plain`
         """
-        # Implementa este endpoint para devolver el contenido solicitado
-        pass
+        return Response("Este es un texto plano", status=200, content_type="text/plain")
 
     @app.route('/html', methods=['GET'])
     def get_html():
         """
         Devuelve un fragmento HTML con el tipo MIME `text/html`
         """
-        # Implementa este endpoint para devolver el contenido solicitado
-        pass
+        return Response("<h1>Este es un fragmento HTML</h1>", status=200, content_type="text/html")
 
     @app.route('/json', methods=['GET'])
     def get_json():
         """
         Devuelve un objeto JSON con el tipo MIME `application/json`
         """
-        # Implementa este endpoint para devolver el contenido solicitado
-        pass
+        # jsonify ja posa el tipus application/json
+        return jsonify({"mensaje": "Este es un objeto JSON"}), 200
 
     @app.route('/xml', methods=['GET'])
     def get_xml():
         """
         Devuelve un documento XML con el tipo MIME `application/xml`
         """
-        # Implementa este endpoint para devolver el contenido solicitado
-        pass
+        return Response("<mensaje>Este es un documento XML</mensaje>", status=200, content_type="application/xml")
 
     @app.route('/image', methods=['GET'])
     def get_image():
         """
         Devuelve una imagen con el tipo MIME `image/png`
         """
-        # Implementa este endpoint para devolver el contenido solicitado
-        # Sugerencia: Puedes usar send_file para enviar una imagen
-        pass
+        from PIL import Image
+
+        # Creem una imatge petita (100x100 píxels de color blau) a la memòria
+        imagen = Image.new("RGB", (100, 100), color=(30, 100, 200))
+        buffer = io.BytesIO()
+        imagen.save(buffer, format="PNG")
+        # Tornem al principi del "fitxer" en memòria abans d'enviar-lo
+        buffer.seek(0)
+
+        return send_file(buffer, mimetype="image/png")
 
     @app.route('/binary', methods=['GET'])
     def get_binary():
@@ -92,9 +96,13 @@ def create_app():
         Devuelve datos binarios genéricos con el tipo MIME `application/octet-stream`
         Para este ejemplo, puedes crear unos bytes aleatorios o un archivo binario simple
         """
-        # Implementa este endpoint para devolver el contenido solicitado
-        # Sugerencia: Puedes usar os.urandom() para generar datos aleatorios
-        pass
+        # 256 bytes aleatoris
+        datos = os.urandom(256)
+
+        respuesta = Response(datos, status=200, content_type="application/octet-stream")
+        # "attachment" fa que el navegador el descarregui com a fitxer
+        respuesta.headers["Content-Disposition"] = "attachment; filename=datos.bin"
+        return respuesta
 
     return app
 
