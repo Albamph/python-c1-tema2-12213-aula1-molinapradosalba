@@ -29,7 +29,7 @@ def create_app():
     """
     app = Flask(__name__)
 
-    @app.route('/resource/<int:resource_id>', methods=['GET'])
+    @app.route('/resource/<int(signed=True):resource_id>', methods=['GET'])
     def get_resource(resource_id):
         """
         Devuelve información sobre un recurso según su ID.
@@ -38,7 +38,16 @@ def create_app():
         - Si el ID es > 100: abort con código 404 (Not Found)
         """
         # Implementa este endpoint utilizando abort() según las condiciones
-        pass
+        # ID zero o negatiu: la petició està mal feta
+        if resource_id <= 0:
+            abort(400)
+
+        # ID més gran que 100: el recurs no existeix
+        if resource_id > 100:
+            abort(404)
+
+        # ID vàlid: el retornem
+        return jsonify({"id": resource_id, "mensaje": f"Recurso {resource_id} encontrado"})
 
     @app.route('/admin', methods=['GET'])
     def admin():
@@ -49,7 +58,19 @@ def create_app():
         - Si la clave no es 'secret123': abort con código 403 (Forbidden)
         """
         # Implementa este endpoint utilizando abort() según las condiciones
-        pass
+        # Llegim la clau de la URL (None si no hi és)
+        clave = request.args.get("key")
+
+        # Sense clau: no s'ha identificat
+        if clave is None:
+            abort(401)
+
+        # Clau incorrecta: s'ha identificat, però no té permís
+        if clave != "secret123":
+            abort(403)
+
+        # Clau correcta: benvinguda
+        return jsonify({"mensaje": "Bienvenido al panel de administración"})
 
     return app
 
