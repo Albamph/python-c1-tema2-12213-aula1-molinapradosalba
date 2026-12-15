@@ -21,7 +21,11 @@ def create_app():
     """
     app = Flask(__name__)
 
-    # Aquí debes implementar el endpoint solicitado
+# Quan algú demani la ruta "/" amb GET, s'executa aquesta funció
+    @app.route('/', methods=['GET'])
+    def hola_mundo():
+        # El text que retornem és el que rep el client
+        return "¡Hola mundo!"
 
     return app
 
