@@ -51,7 +51,15 @@ def create_app():
         - Si no existe: devuelve un error con código 404 (Not Found)
         """
         # Implementa este endpoint
-        pass
+        # Busquem el producte amb aquest ID (None si no existeix)
+        producto = next((p for p in products if p["id"] == product_id), None)
+
+        if producto:
+            # Existeix: el retornem amb un 200
+            return jsonify(producto), 200
+
+        # No existeix: error amb un 404
+        return jsonify({"error": f"Producto {product_id} no encontrado"}), 404
 
 
     return app
