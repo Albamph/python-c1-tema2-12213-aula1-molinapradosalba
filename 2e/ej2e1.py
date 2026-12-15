@@ -31,7 +31,7 @@ Esta actividad te enseñará cómo acceder y manipular datos de las solicitudes 
 una habilidad fundamental para crear APIs robustas y aplicaciones web interactivas.
 """
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 import re
 
 def create_app():
@@ -46,12 +46,8 @@ def create_app():
         Devuelve los encabezados (headers) de la solicitud en formato JSON.
         Convierte el objeto headers de la solicitud en un diccionario.
         """
-        # Implementa este endpoint:
-        # 1. Accede a los encabezados de la solicitud usando request.headers
-        # 2. Convierte los encabezados a un formato adecuado para JSON
-        # 3. Devuelve los encabezados como respuesta JSON
-
-
+        # request.headers no és un diccionari normal: el convertim amb dict()
+        return jsonify(dict(request.headers)), 200
 
     @app.route('/browser', methods=['GET'])
     def get_browser_info():
@@ -59,14 +55,45 @@ def create_app():
         Analiza el encabezado User-Agent y devuelve información sobre el navegador,
         sistema operativo y si es un dispositivo móvil.
         """
-        # Implementa este endpoint:
-        # 1. Obtén el encabezado User-Agent de request.headers
-        # 2. Analiza la cadena para detectar:
-        #    - El nombre del navegador (Chrome, Firefox, Safari, etc.)
-        #    - El sistema operativo (Windows, macOS, Android, iOS, etc.)
-        #    - Si es un dispositivo móvil (detecta cadenas como "Mobile", "Android", "iPhone")
-        # 3. Devuelve la información como respuesta JSON
-        pass
+        user_agent = request.headers.get("User-Agent", "")
+
+        # Navegador: l'ordre importa! Chrome també escriu "Safari" al seu User-Agent,
+        # i Edge també escriu "Chrome". Per això comprovem primer els més concrets.
+        if "Edg" in user_agent:
+            navegador = "Edge"
+        elif "Firefox" in user_agent:
+            navegador = "Firefox"
+        elif "Chrome" in user_agent:
+            navegador = "Chrome"
+        elif "Safari" in user_agent:
+            navegador = "Safari"
+        else:
+            navegador = "Desconocido"
+
+        # Sistema operatiu: també importa l'ordre. L'iPhone escriu "like Mac OS X",
+        # i Android es basa en Linux.
+        if "iPhone" in user_agent or "iPad" in user_agent:
+            sistema = "iOS (iPhone/iPad)"
+        elif "Android" in user_agent:
+            sistema = "Android"
+        elif "Windows" in user_agent:
+            sistema = "Windows"
+        elif "Mac OS X" in user_agent or "Macintosh" in user_agent:
+            sistema = "macOS"
+        elif "Linux" in user_agent:
+            sistema = "Linux"
+        else:
+            sistema = "Desconocido"
+
+        # És mòbil si apareix alguna d'aquestes paraules
+        es_movil = any(paraula in user_agent for paraula in ["Mobile", "Android", "iPhone"])
+
+        return jsonify({
+            "browser": navegador,
+            "os": sistema,
+            "is_mobile": es_movil,
+            "user_agent": user_agent
+        }), 200
 
     @app.route('/echo', methods=['POST'])
     def echo():
@@ -74,14 +101,19 @@ def create_app():
         Devuelve exactamente los mismos datos que recibe.
         Debe detectar el tipo de contenido y procesarlo adecuadamente.
         """
-        # Implementa este endpoint:
-        # 1. Detecta el tipo de contenido de la solicitud con request.content_type
-        # 2. Según el tipo de contenido, extrae los datos:
-        #    - Para JSON: usa request.get_json()
-        #    - Para form data: usa request.form
-        #    - Para texto plano: usa request.data
-        # 3. Devuelve los mismos datos con el mismo tipo de contenido
-        pass
+        tipo = request.content_type or ""
+
+        if request.is_json:
+            # JSON: el tornem com a JSON
+            return jsonify(request.get_json()), 200
+
+        if tipo.startswith("application/x-www-form-urlencoded") or tipo.startswith("multipart/form-data"):
+            # Formulari: el tornem com a JSON (diccionari normal)
+            return jsonify(request.form.to_dict()), 200
+
+        # Qualsevol altra cosa (per exemple, text pla): la tornem tal qual,
+        # amb el mateix tipus de contingut que ens han enviat
+        return Response(request.data, status=200, content_type=tipo or "text/plain")
 
     @app.route('/validate-id', methods=['POST'])
     def validate_id():
@@ -91,11 +123,18 @@ def create_app():
         - Los primeros 8 caracteres deben ser dígitos
         - El último carácter debe ser una letra
         """
-        # Implementa este endpoint:
-        # 1. Obtén el campo "id_number" del JSON enviado
-        # 2. Valida que cumpla con las reglas especificadas
-        # 3. Devuelve un JSON con el resultado de la validación
-        pass
+        datos = request.get_json(silent=True)
+
+        # Si no hi ha JSON o falta el camp, és una petició mal feta: 400
+        if not datos or "id_number" not in datos:
+            return jsonify({"error": "Falta el campo 'id_number'"}), 400
+
+        id_number = str(datos["id_number"])
+
+        # 8 dígits seguits d'una lletra, i res més
+        es_valido = re.fullmatch(r"\d{8}[A-Za-z]", id_number) is not None
+
+        return jsonify({"id_number": id_number, "valid": es_valido}), 200
 
     return app
 
