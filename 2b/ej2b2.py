@@ -20,7 +20,21 @@ def create_app():
     """
     app = Flask(__name__)
 
-    # Aquí debes implementar los endpoints solicitados
+    # Ruta 1: /hello
+    @app.route('/hello', methods=['GET'])
+    def hello():
+        return "¡Hola mundo!"
+
+    # Ruta 2: /goodbye
+    @app.route('/goodbye', methods=['GET'])
+    def goodbye():
+        return "¡Adiós mundo!"
+
+    # Ruta 3: /greet/<nombre>, amb un paràmetre de ruta
+    @app.route('/greet/<nombre>', methods=['GET'])
+    def greet(nombre):
+        # Flask posa el tros de l'adreça a la variable "nombre"
+        return f"¡Hola, {nombre}!"
 
     return app
 
