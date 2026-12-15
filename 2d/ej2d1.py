@@ -18,7 +18,7 @@ Esta actividad te enseñará a utilizar el sistema de registro de Flask,
 una habilidad crucial para el desarrollo y depuración de aplicaciones web.
 """
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 def create_app():
     """
@@ -29,45 +29,40 @@ def create_app():
     # Configuración básica del logger
     # Por defecto, los mensajes se registrarán en la consola
 
+    # Capçalera per indicar que la resposta és text pla
+    TEXTO_PLANO = {"Content-Type": "text/plain; charset=utf-8"}
+
     @app.route('/info', methods=['GET'])
     def log_info():
         """
         Registra un mensaje de nivel INFO
         """
-        # Implementa este endpoint:
-        # 1. Registra un mensaje de nivel INFO usando app.logger.info()
-        # 2. Devuelve un mensaje en texto plano indicando que se ha registrado el mensaje
-        pass
+        app.logger.info("Se ha accedido al endpoint /info")
+        return "Mensaje INFO registrado", 200, TEXTO_PLANO
 
     @app.route('/warning', methods=['GET'])
     def log_warning():
         """
         Registra un mensaje de nivel WARNING
         """
-        # Implementa este endpoint:
-        # 1. Registra un mensaje de nivel WARNING usando app.logger.warning()
-        # 2. Devuelve un mensaje en texto plano indicando que se ha registrado el mensaje
-        pass
+        app.logger.warning("Aviso: se ha accedido al endpoint /warning")
+        return "Mensaje WARNING registrado", 200, TEXTO_PLANO
 
     @app.route('/error', methods=['GET'])
     def log_error():
         """
         Registra un mensaje de nivel ERROR
         """
-        # Implementa este endpoint:
-        # 1. Registra un mensaje de nivel ERROR usando app.logger.error()
-        # 2. Devuelve un mensaje en texto plano indicando que se ha registrado el mensaje
-        pass
+        app.logger.error("Error simulado en el endpoint /error")
+        return "Mensaje ERROR registrado", 200, TEXTO_PLANO
 
     @app.route('/critical', methods=['GET'])
     def log_critical():
         """
         Registra un mensaje de nivel CRITICAL
         """
-        # Implementa este endpoint:
-        # 1. Registra un mensaje de nivel CRITICAL usando app.logger.critical()
-        # 2. Devuelve un mensaje en texto plano indicando que se ha registrado el mensaje
-        pass
+        app.logger.critical("Fallo crítico simulado en el endpoint /critical")
+        return "Mensaje CRITICAL registrado", 200, TEXTO_PLANO
 
     @app.route('/status', methods=['GET'])
     def status():
@@ -75,9 +70,22 @@ def create_app():
         Endpoint adicional que registra diferentes mensajes según el parámetro de consulta 'level'
         Ejemplo: /status?level=warning
         """
-        # Este endpoint es opcional, puedes implementarlo si quieres practicar
-        # con parámetros de consulta y logging condicional
-        pass
+        # Llegim el nivell de la URL (per defecte, "info") en minúscules
+        nivel = request.args.get("level", "info").lower()
+
+        # Relacionem cada nivell amb la funció del logger corresponent
+        funciones = {
+            "info": app.logger.info,
+            "warning": app.logger.warning,
+            "error": app.logger.error,
+            "critical": app.logger.critical,
+        }
+
+        if nivel not in funciones:
+            return f"Nivel '{nivel}' no válido", 400, TEXTO_PLANO
+
+        funciones[nivel](f"Mensaje de estado con nivel {nivel.upper()}")
+        return f"Mensaje {nivel.upper()} registrado", 200, TEXTO_PLANO
 
     return app
 
