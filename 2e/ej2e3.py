@@ -36,6 +36,7 @@ una habilidad esencial para desarrollar APIs web que interactúan con diversos c
 
 from flask import Flask, jsonify, request, Response
 import os
+import uuid
 
 def create_app():
     """
@@ -47,72 +48,91 @@ def create_app():
     uploads_dir = os.path.join(app.instance_path, 'uploads')
     os.makedirs(uploads_dir, exist_ok=True)
 
+    def tipo_recibido():
+        """
+        Devuelve el tipo MIME de la petición sin parámetros extra (como '; charset=utf-8')
+        """
+        return (request.content_type or "").split(";")[0].strip()
+
     @app.route('/text', methods=['POST'])
     def post_text():
         """
         Recibe un texto plano con el tipo MIME `text/plain` y lo devuelve en la respuesta.
         """
-        # Implementa este endpoint:
-        # 1. Verifica que el Content-Type sea text/plain
-        # 2. Lee el contenido de la solicitud usando request.data
-        # 3. Devuelve el mismo texto con Content-Type text/plain
-        pass
+        if tipo_recibido() != "text/plain":
+            return jsonify({"error": "Se esperaba Content-Type text/plain"}), 415
+
+        texto = request.data.decode("utf-8")
+        return Response(texto, status=200, content_type="text/plain")
 
     @app.route('/html', methods=['POST'])
     def post_html():
         """
         Recibe un fragmento HTML con el tipo MIME `text/html` y lo devuelve en la respuesta.
         """
-        # Implementa este endpoint:
-        # 1. Verifica que el Content-Type sea text/html
-        # 2. Lee el contenido de la solicitud
-        # 3. Devuelve el mismo HTML con Content-Type text/html
-        pass
+        if tipo_recibido() != "text/html":
+            return jsonify({"error": "Se esperaba Content-Type text/html"}), 415
+
+        html = request.data.decode("utf-8")
+        return Response(html, status=200, content_type="text/html")
 
     @app.route('/json', methods=['POST'])
     def post_json():
         """
         Recibe un objeto JSON con el tipo MIME `application/json` y lo devuelve en la respuesta.
         """
-        # Implementa este endpoint:
-        # 1. Accede al contenido JSON usando request.get_json()
-        # 2. Devuelve el mismo objeto JSON usando jsonify()
-        pass
+        datos = request.get_json(silent=True)
+        if datos is None:
+            return jsonify({"error": "Se esperaba un JSON válido"}), 400
+
+        return jsonify(datos), 200
 
     @app.route('/xml', methods=['POST'])
     def post_xml():
         """
         Recibe un documento XML con el tipo MIME `application/xml` y lo devuelve en la respuesta.
         """
-        # Implementa este endpoint:
-        # 1. Verifica que el Content-Type sea application/xml
-        # 2. Lee el contenido XML de la solicitud
-        # 3. Devuelve el mismo XML con Content-Type application/xml
-        pass
+        if tipo_recibido() != "application/xml":
+            return jsonify({"error": "Se esperaba Content-Type application/xml"}), 415
+
+        xml = request.data.decode("utf-8")
+        return Response(xml, status=200, content_type="application/xml")
 
     @app.route('/image', methods=['POST'])
     def post_image():
         """
         Recibe una imagen con el tipo MIME `image/png` o `image/jpeg` y la guarda en el servidor.
         """
-        # Implementa este endpoint:
-        # 1. Verifica que el Content-Type sea image/png o image/jpeg
-        # 2. Lee los datos binarios de la imagen
-        # 3. Guarda la imagen en el directorio 'uploads' con un nombre único
-        # 4. Devuelve una confirmación con el nombre del archivo guardado
-        pass
+        extensiones = {"image/png": "png", "image/jpeg": "jpg"}
+        tipo = tipo_recibido()
+
+        if tipo not in extensiones:
+            return jsonify({"error": "Solo se aceptan imágenes PNG o JPEG"}), 415
+
+        datos = request.data
+        if not datos:
+            return jsonify({"error": "No se ha recibido ninguna imagen"}), 400
+
+        # Nom únic amb uuid, perquè dues imatges no es trepitgin
+        nombre = f"{uuid.uuid4().hex}.{extensiones[tipo]}"
+        ruta = os.path.join(uploads_dir, nombre)
+
+        # "wb": escriptura en mode binari
+        with open(ruta, "wb") as fichero:
+            fichero.write(datos)
+
+        return jsonify({"mensaje": "Imagen guardada correctamente", "archivo": nombre}), 200
 
     @app.route('/binary', methods=['POST'])
     def post_binary():
         """
         Recibe datos binarios con el tipo MIME `application/octet-stream` y confirma su recepción.
         """
-        # Implementa este endpoint:
-        # 1. Verifica que el Content-Type sea application/octet-stream
-        # 2. Lee los datos binarios de la solicitud
-        # 3. Guarda los datos en un archivo o simplemente verifica su tamaño
-        # 4. Devuelve una confirmación con información sobre los datos recibidos
-        pass
+        if tipo_recibido() != "application/octet-stream":
+            return jsonify({"error": "Se esperaba Content-Type application/octet-stream"}), 415
+
+        datos = request.data
+        return jsonify({"mensaje": "Datos binarios recibidos", "tamaño": len(datos)}), 200
 
     return app
 
