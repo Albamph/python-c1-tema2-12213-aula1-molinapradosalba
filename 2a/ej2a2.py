@@ -47,7 +47,35 @@ class ProductAPIHandler(BaseHTTPRequestHandler):
         # 3. Busca el producto en la lista
         # 4. Si el producto existe, devuélvelo en formato JSON con código 200
         # 5. Si el producto no existe, devuelve un mensaje de error con código 404
-        pass
+        # Comprovem si la ruta té la forma /product/<número>
+        coincidencia = re.match(r"^/product/(\d+)$", self.path)
+
+        if coincidencia:
+            # Agafem el número que hi ha dins dels parèntesis i el passem a enter
+            producto_id = int(coincidencia.group(1))
+
+            # Busquem el producte amb aquest ID (None si no existeix)
+            producto = next((p for p in products if p["id"] == producto_id), None)
+
+            if producto:
+                # El producte existeix: 200 amb les seves dades
+                self._enviar_json(200, producto)
+            else:
+                # El producte no existeix: 404
+                self._enviar_json(404, {"error": f"Producto {producto_id} no encontrado"})
+        else:
+            # La ruta no té la forma /product/<id>: 404
+            self._enviar_json(404, {"error": "Ruta no encontrada"})
+
+    def _enviar_json(self, codigo, datos):
+        """
+        Método auxiliar para enviar una respuesta JSON con el código indicado
+        """
+        # Codi d'estat, capçalera JSON, final de capçaleres i contingut
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(datos).encode("utf-8"))
 
 def create_server(host="localhost", port=8000):
     """
