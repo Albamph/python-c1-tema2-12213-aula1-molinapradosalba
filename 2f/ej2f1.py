@@ -29,20 +29,40 @@ def create_app():
     """
     app = Flask(__name__)
 
+    # Capçalera per indicar que les respostes són text pla
+    TEXTO_PLANO = {"Content-Type": "text/plain; charset=utf-8"}
+
     # Crea el blueprint 'main'
     main_blueprint = Blueprint('main', __name__)
 
     # Define las rutas para el blueprint 'main'
     # Implementa las rutas '/' y '/about' para el blueprint 'main'
+    @main_blueprint.route('/', methods=['GET'])
+    def inicio():
+        return "¡Bienvenida a la aplicación! Welcome!", 200, TEXTO_PLANO
+
+    @main_blueprint.route('/about', methods=['GET'])
+    def about():
+        return "Aplicación de ejemplo con Flask y Blueprints (versión 1)", 200, TEXTO_PLANO
 
     # Crea el blueprint 'user'
     user_blueprint = Blueprint('user', __name__)
 
     # Define las rutas para el blueprint 'user'
     # Implementa las rutas '/user/profile/<username>' y '/user/list' para el blueprint 'user'
+    @user_blueprint.route('/user/profile/<username>', methods=['GET'])
+    def perfil(username):
+        return f"Perfil del usuario: {username}", 200, TEXTO_PLANO
+
+    @user_blueprint.route('/user/list', methods=['GET'])
+    def lista_usuarios():
+        usuarios = ["user1", "user2", "user3"]
+        return "Lista de usuarios: " + ", ".join(usuarios), 200, TEXTO_PLANO
 
     # Registra los blueprints con un prefijo de URL '/api/v1'
     # Usa app.register_blueprint() con el parámetro url_prefix
+    app.register_blueprint(main_blueprint, url_prefix='/api/v1')
+    app.register_blueprint(user_blueprint, url_prefix='/api/v1')
 
     return app
 
