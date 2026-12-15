@@ -48,12 +48,22 @@ animals = [
 # Este contador se usará para asignar IDs únicos
 next_id = 4
 
+# Còpia de la llista inicial, per poder-la restaurar
+ANIMALES_INICIALES = [dict(animal) for animal in animals]
+
 def create_app():
     """
     Crea y configura la aplicación Flask con manejadores de errores personalizados
     """
+    global next_id
+
+    # Cada vegada que creem l'aplicació, tornem a la llista inicial
+    animals.clear()
+    animals.extend(dict(animal) for animal in ANIMALES_INICIALES)
+    next_id = 4
+
     app = Flask(__name__)
-    
+
     # Manejador de errores 400 - Bad Request
     @app.errorhandler(400)
     def bad_request(error):
@@ -61,10 +71,8 @@ def create_app():
         Maneja errores de solicitud incorrecta (400)
         Devuelve un JSON con mensaje de error y código de estado 400
         """
-        # Implementa este manejador de errores
-        # 1. Registra el error usando app.logger.warning() con un mensaje descriptivo
-        # 2. Devuelve un JSON con un mensaje descriptivo y el código de estado 400
-        pass
+        app.logger.warning(f"Solicitud incorrecta en {request.path}: {error.description}")
+        return jsonify({"error": "Bad Request", "message": "Faltan datos o tienen un formato incorrecto"}), 400
 
     # Manejador de errores 404 - Not Found
     @app.errorhandler(404)
@@ -73,10 +81,8 @@ def create_app():
         Maneja errores de recurso no encontrado (404)
         Devuelve un JSON con mensaje de error y código de estado 404
         """
-        # Implementa este manejador de errores
-        # 1. Registra el error usando app.logger.info() con un mensaje descriptivo
-        # 2. Devuelve un JSON con un mensaje descriptivo y el código de estado 404
-        pass
+        app.logger.info(f"Recurso no encontrado: {request.path}")
+        return jsonify({"error": "Not Found", "message": "El recurso solicitado no existe"}), 404
 
     # Manejador de errores 405 - Method Not Allowed
     @app.errorhandler(405)
@@ -85,10 +91,8 @@ def create_app():
         Maneja errores de método no permitido (405)
         Devuelve un JSON con mensaje de error y código de estado 405
         """
-        # Implementa este manejador de errores
-        # 1. Registra el error usando app.logger.warning() con un mensaje descriptivo
-        # 2. Devuelve un JSON con un mensaje descriptivo y el código de estado 405
-        pass
+        app.logger.warning(f"Método {request.method} no permitido en {request.path}")
+        return jsonify({"error": "Method Not Allowed", "message": f"El método {request.method} no está permitido en esta ruta"}), 405
 
     # Manejador de errores 500 - Internal Server Error
     @app.errorhandler(500)
@@ -97,19 +101,15 @@ def create_app():
         Maneja errores internos del servidor (500)
         Registra el error en los logs y devuelve un JSON con mensaje de error
         """
-        # Implementa este manejador de errores
-        # 1. Registra el error usando app.logger.error() con los detalles del error
-        # 2. Incluye información adicional como la ruta que causó el error utilizando request.path
-        # 3. Devuelve un JSON con un mensaje descriptivo y el código de estado 500
-        pass
+        app.logger.error(f"Error interno en la ruta {request.path}: {error}")
+        return jsonify({"error": "Internal Server Error", "message": "Se ha producido un error interno en el servidor"}), 500
 
     @app.route('/animals', methods=['GET'])
     def get_animals():
         """
         Devuelve la lista completa de animales
         """
-        # Implementa este endpoint para devolver la lista de animales
-        pass
+        return jsonify(animals), 200
 
     @app.route('/animals/<int:animal_id>', methods=['GET'])
     def get_animal(animal_id):
@@ -117,9 +117,10 @@ def create_app():
         Devuelve la información de un animal específico por su ID
         Si el animal no existe, debe activar un error 404
         """
-        # Implementa este endpoint para devolver un animal por su ID
-        # si no existe, usa abort(404) para lanzar un error 404
-        pass
+        animal = next((a for a in animals if a["id"] == animal_id), None)
+        if animal is None:
+            abort(404)
+        return jsonify(animal), 200
 
     @app.route('/animals', methods=['POST'])
     def add_animal():
@@ -128,12 +129,17 @@ def create_app():
         El cuerpo debe incluir JSON con campos "name" y "species"
         Si falta algún campo, debe activar un error 400
         """
-        # Implementa este endpoint
-        # 1. Verifica que el cuerpo de la solicitud contenga JSON
-        # 2. Verifica que los campos "name" y "species" estén presentes
-        # 3. Si falta algún campo, usa abort(400) para lanzar un error
-        # 4. Si todo está correcto, agrega el nuevo animal a la lista y devuelve una respuesta adecuada (código 201)
-        pass
+        global next_id
+
+        datos = request.get_json(silent=True)
+        if not datos or "name" not in datos or "species" not in datos:
+            abort(400)
+
+        nuevo_animal = {"id": next_id, "name": datos["name"], "species": datos["species"]}
+        animals.append(nuevo_animal)
+        next_id += 1
+
+        return jsonify(nuevo_animal), 201
 
     @app.route('/animals/<int:animal_id>', methods=['DELETE'])
     def delete_animal(animal_id):
@@ -141,11 +147,13 @@ def create_app():
         Elimina un animal específico por su ID
         Si el animal no existe, debe activar un error 404
         """
-        # Implementa este endpoint
-        # 1. Verifica si el animal existe
-        # 2. Si no existe, usa abort(404) para lanzar un error 404
-        # 3. Si existe, elimínalo de la lista y devuelve una respuesta adecuada
-        pass
+        animal = next((a for a in animals if a["id"] == animal_id), None)
+        if animal is None:
+            abort(404)
+
+        animals.remove(animal)
+        # 204 No Content: eliminat correctament, sense res a retornar
+        return "", 204
 
     # Endpoint adicional que lanza un error 500 para probar el manejador
     @app.route('/test-error', methods=['GET'])
@@ -153,8 +161,7 @@ def create_app():
         """
         Endpoint de prueba que lanza un error 500 intencionalmente
         """
-        # Lanza una excepción para probar el manejador de error 500
-        pass
+        raise Exception("Error de prueba intencionado")
 
     return app
 
