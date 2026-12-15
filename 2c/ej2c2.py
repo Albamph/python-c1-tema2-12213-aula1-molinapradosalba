@@ -38,6 +38,12 @@ def create_app():
     """
     Crea y configura la aplicación Flask
     """
+    global tasks, next_id
+
+    # Cada vegada que creem l'aplicació, comencem amb la llista buida
+    tasks.clear()
+    next_id = 1
+
     app = Flask(__name__)
 
     @app.route('/tasks', methods=['GET'])
@@ -45,8 +51,8 @@ def create_app():
         """
         Devuelve la lista completa de tareas
         """
-        # Implementa este endpoint
-        pass
+        # Retornem totes les tasques (pot ser una llista buida)
+        return jsonify(tasks), 200
 
     @app.route('/tasks', methods=['POST'])
     def add_task():
@@ -54,16 +60,35 @@ def create_app():
         Agrega una nueva tarea
         El cuerpo de la solicitud debe incluir un JSON con el campo "name"
         """
-        # Implementa este endpoint
-        pass
+        global next_id
+
+        datos = request.get_json(silent=True)
+
+        # Validem que hi hagi dades i que tinguin el camp "name"
+        if not datos or "name" not in datos:
+            return jsonify({"error": "El campo 'name' es obligatorio"}), 400
+
+        # Creem la tasca nova amb el següent ID disponible
+        nueva_tarea = {"id": next_id, "name": datos["name"]}
+        tasks.append(nueva_tarea)
+        next_id += 1
+
+        # 201 Created: s'ha creat un recurs nou
+        return jsonify(nueva_tarea), 201
 
     @app.route('/tasks/<int:task_id>', methods=['DELETE'])
     def delete_task(task_id):
         """
         Elimina una tarea específica por su ID
         """
-        # Implementa este endpoint
-        pass
+        tarea = next((t for t in tasks if t["id"] == task_id), None)
+
+        if tarea is None:
+            return jsonify({"error": "Task not found"}), 404
+
+        # Traiem la tasca de la llista
+        tasks.remove(tarea)
+        return jsonify({"message": "Task deleted"}), 200
 
     @app.route('/tasks/<int:task_id>', methods=['PUT'])
     def update_task(task_id):
@@ -72,8 +97,18 @@ def create_app():
         El cuerpo de la solicitud debe incluir un JSON con el campo "name"
         Código de estado: 200 - OK si se actualizó, 404 - Not Found si no existe
         """
-        # Implementa este endpoint
-        pass
+        tarea = next((t for t in tasks if t["id"] == task_id), None)
+
+        if tarea is None:
+            return jsonify({"error": "Task not found"}), 404
+
+        datos = request.get_json(silent=True)
+        if not datos or "name" not in datos:
+            return jsonify({"error": "El campo 'name' es obligatorio"}), 400
+
+        # Canviem el nom de la tasca (es modifica directament dins de la llista)
+        tarea["name"] = datos["name"]
+        return jsonify(tarea), 200
 
     return app
 
