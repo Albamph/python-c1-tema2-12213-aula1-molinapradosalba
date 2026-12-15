@@ -67,7 +67,35 @@ class ProductAPIHandler(BaseHTTPRequestHandler):
         #    a. Convierte el producto a XML usando dict_to_xml y prettify
         #    b. Devuelve el XML con código 200 y Content-Type application/xml
         # 5. Si el producto no existe, devuelve un mensaje de error XML con código 404
-        pass
+        # Comprovem si la ruta té la forma /product/<número>
+        coincidencia = re.match(r"^/product/(\d+)$", self.path)
+
+        if coincidencia:
+            producto_id = int(coincidencia.group(1))
+            producto = next((p for p in products if p["id"] == producto_id), None)
+
+            if producto:
+                # Convertim el producte a XML amb l'etiqueta <product>
+                xml = prettify(dict_to_xml("product", producto))
+                self._enviar_xml(200, xml)
+            else:
+                # Error en XML amb l'etiqueta <error>
+                error = dict_to_xml("error", {"message": f"Producto {producto_id} no encontrado"})
+                self._enviar_xml(404, prettify(error))
+        else:
+            # Ruta invàlida: també error en XML
+            error = dict_to_xml("error", {"message": "Ruta no encontrada"})
+            self._enviar_xml(404, prettify(error))
+
+    def _enviar_xml(self, codigo, xml_bytes):
+        """
+        Método auxiliar para enviar una respuesta XML con el código indicado
+        """
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/xml")
+        self.end_headers()
+        # prettify() ja retorna bytes, així que no cal fer .encode()
+        self.wfile.write(xml_bytes)
 
 def create_server(host="localhost", port=8000):
     """
