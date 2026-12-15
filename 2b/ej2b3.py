@@ -39,7 +39,8 @@ def create_app():
         """
         # Implementa este endpoint para obtener los parámetros de consulta
         # y devolverlos en formato JSON
-        pass
+        # request.args conté els paràmetres de després del "?"
+        return jsonify(request.args.to_dict())
 
     @app.route('/form', methods=['POST'])
     def form_handler():
@@ -50,7 +51,8 @@ def create_app():
         """
         # Implementa este endpoint para obtener los datos del formulario
         # y devolverlos en formato JSON
-        pass
+        # request.form conté les dades del formulari
+        return jsonify(request.form.to_dict())
 
     @app.route('/json', methods=['POST'])
     def json_handler():
@@ -61,7 +63,8 @@ def create_app():
         """
         # Implementa este endpoint para obtener los datos JSON
         # y devolverlos en formato JSON
-        pass
+        # request.get_json() converteix el JSON del cos en un diccionari
+        return jsonify(request.get_json())
 
     return app
 
